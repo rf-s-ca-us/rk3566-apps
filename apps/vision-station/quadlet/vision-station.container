@@ -1,0 +1,22 @@
+[Unit]
+Description=RK3566 NPU Vision Station (Podman Quadlet)
+After=network-online.target
+Wants=network-online.target
+Conflicts=lubancat-mode-meetup.target
+
+[Container]
+Image=localhost/vision-station:latest
+ContainerName=vision-station
+AddDevice=/dev/video18
+AddDevice=/dev/gimbal
+Volume=/var/lib/containers/apps/vision:/data:Z
+Volume=/etc/vision-station/config.json:/etc/vision-station/config.json:ro
+PublishPort=8090:8090
+Environment=TZ=Asia/Shanghai
+
+[Service]
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=lubancat-mode-vision.target

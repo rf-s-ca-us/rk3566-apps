@@ -1,0 +1,23 @@
+# —— 白名单式:默认忽略一切,只放行受跟踪源码与许可 ——
+/*
+!/.gitignore
+!/LICENSE
+!/LICENSES/
+!/README.md
+!/apps/
+!/drivers/
+
+# 编译产物与运行时数据
+apps/vision-station/models/
+apps/vision-station/__pycache__/
+*.pyc
+*.o
+*.ko
+*.mod*
+*.order
+*.symvers
+*.cmd
+Module.markers
+.tmp_versions/
+apps/meetup-demo/meetup-display
+apps/meetup-demo/test-meetup-display
