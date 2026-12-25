@@ -325,11 +325,13 @@ static const char *resolve_state_path(const char *primary, const char *fallback)
     return fallback;
 }
 
+#ifdef MEETUP_NO_MAIN
 static void load_ota_state_with_fallback(const char *primary, const char *fallback,
                                          MeetupOtaState *st, long long now_s) {
     const char *chosen = resolve_state_path(primary, fallback);
     load_ota_state(chosen, st, now_s);
 }
+#endif
 
 static bool parse_slot_from_cmdline_text(const char *text, char *out, size_t cap) {
     if (!text || !out || cap < 2) return false;
