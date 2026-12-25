@@ -63,6 +63,27 @@ static void test_ota_state_timeout(void) {
     remove(tmp);
 }
 
+static void test_ota_state_fallback_precedence(void) {
+    const char *primary = "/tmp/test-otad-state.json";
+    const char *fallback = "/tmp/test-legacy-meetup-state.json";
+    remove(primary);
+    write_temp_file(fallback, "{\"state\":\"upgrading\",\"percent\":25,\"step\":1,\"target_slot\":\"B\",\"ts\":1000}\n");
+
+    MeetupOtaState st;
+    load_ota_state_with_fallback(primary, fallback, &st, 1005);
+    assert(strcmp(st.state, "upgrading") == 0);
+    assert(st.percent == 25);
+
+    write_temp_file(primary, "{\"state\":\"upgrading\",\"percent\":72,\"step\":2,\"target_slot\":\"A\",\"ts\":1006}\n");
+    load_ota_state_with_fallback(primary, fallback, &st, 1007);
+    assert(strcmp(st.state, "upgrading") == 0);
+    assert(st.percent == 72);
+    assert(strcmp(st.target_slot, "A") == 0);
+
+    remove(primary);
+    remove(fallback);
+}
+
 static void render_visual_snapshots(void) {
     uint32_t *canvas = malloc((size_t)SCREEN_W * SCREEN_H * sizeof(uint32_t));
     assert(canvas != NULL);
@@ -155,6 +176,7 @@ static void test_proc_net_tunnel_matching(void) {
 int main(void) {
     test_json_and_cmdline_parsers();
     test_ota_state_timeout();
+    test_ota_state_fallback_precedence();
     test_fonts_cover_ui_strings();
     test_proc_net_tunnel_matching();
     render_visual_snapshots();

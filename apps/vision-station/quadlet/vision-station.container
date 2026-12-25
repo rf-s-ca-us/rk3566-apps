@@ -1,8 +1,8 @@
 [Unit]
 Description=RK3566 NPU Vision Station (Podman Quadlet)
-After=network-online.target
-Wants=network-online.target
-Conflicts=lubancat-mode-meetup.target
+After=network.target
+PartOf=lubancat-mode-vision.target
+Conflicts=lubancat-mode-base.target lubancat-mode-meetup.target
 
 [Container]
 Image=localhost/vision-station:latest
@@ -15,6 +15,7 @@ PublishPort=8090:8090
 Environment=TZ=Asia/Shanghai
 
 [Service]
+Slice=lubancat-workload.slice
 Restart=on-failure
 RestartSec=3
 

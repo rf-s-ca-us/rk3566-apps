@@ -31,6 +31,7 @@
 #define SCREEN_H 600
 
 #define DEFAULT_UI_JSON "/etc/meetup-ui.json"
+#define PRIMARY_STATE_JSON "/run/ota-device/state.json"
 #define DEFAULT_STATE_JSON "/run/meetup-ota-state.json"
 #define DEFAULT_CMDLINE "/proc/cmdline"
 #define DEFAULT_FB_DEV "/dev/fb0"
@@ -316,6 +317,18 @@ static void load_ota_state(const char *path, MeetupOtaState *st, long long now_s
     } else if (strcmp(st->state, "upgrading") == 0 && st->ts > 0 && (now_s - st->ts) > 1800) {
         reset_ota_state(st);
     }
+}
+
+static const char *resolve_state_path(const char *primary, const char *fallback) {
+    struct stat sb;
+    if (primary && stat(primary, &sb) == 0) return primary;
+    return fallback;
+}
+
+static void load_ota_state_with_fallback(const char *primary, const char *fallback,
+                                         MeetupOtaState *st, long long now_s) {
+    const char *chosen = resolve_state_path(primary, fallback);
+    load_ota_state(chosen, st, now_s);
 }
 
 static bool parse_slot_from_cmdline_text(const char *text, char *out, size_t cap) {
@@ -1128,7 +1141,7 @@ static void json_print_escaped(FILE *fp, const char *s) {
 
 int main(int argc, char **argv) {
     const char *ui_path = DEFAULT_UI_JSON;
-    const char *state_path = DEFAULT_STATE_JSON;
+    const char *state_path = NULL;
     const char *cmdline_path = DEFAULT_CMDLINE;
     const char *fb_path = DEFAULT_FB_DEV;
     const char *ppm_out = NULL;
@@ -1156,8 +1169,11 @@ int main(int argc, char **argv) {
     MeetupUiConfig cfg;
     MeetupOtaState ota;
     MeetupSysInfo sys;
+    const char *active_state_path = state_path
+        ? state_path
+        : resolve_state_path(PRIMARY_STATE_JSON, DEFAULT_STATE_JSON);
     load_ui_config(ui_path, &cfg);
-    load_ota_state(state_path, &ota, now_epoch_s());
+    load_ota_state(active_state_path, &ota, now_epoch_s());
     if (slot_override) snprintf(sys.slot, sizeof(sys.slot), "%s", slot_override);
     else detect_active_slot(cmdline_path, sys.slot, sizeof(sys.slot));
     if (tunnel_override) sys.tunnel_online = (strcmp(tunnel_override, "online") == 0);
@@ -1236,8 +1252,11 @@ int main(int argc, char **argv) {
         }
         read_system_metrics(&sys, cfg.tz_offset_hours);
 
+        const char *cur_state_path = state_path
+            ? state_path
+            : resolve_state_path(PRIMARY_STATE_JSON, DEFAULT_STATE_JSON);
         struct stat cur_st;
-        bool state_exists = (stat(state_path, &cur_st) == 0);
+        bool state_exists = (stat(cur_state_path, &cur_st) == 0);
         if (!state_exists ||
             cur_st.st_mtim.tv_sec != prev_state_st.st_mtim.tv_sec ||
             cur_st.st_mtim.tv_nsec != prev_state_st.st_mtim.tv_nsec ||
@@ -1245,10 +1264,10 @@ int main(int argc, char **argv) {
             cur_st.st_size != prev_state_st.st_size) {
             if (state_exists) prev_state_st = cur_st;
             else memset(&prev_state_st, 0, sizeof(prev_state_st));
-            load_ota_state(state_path, &ota, epoch_s);
+            load_ota_state(cur_state_path, &ota, epoch_s);
         } else if (strcmp(ota.state, "failed") == 0 || strcmp(ota.state, "upgrading") == 0) {
             /* Re-evaluate safety timeout even if file mtime did not change */
-            load_ota_state(state_path, &ota, epoch_s);
+            load_ota_state(cur_state_path, &ota, epoch_s);
         }
 
         bool is_upgrading = (strcmp(ota.state, "upgrading") == 0);
