@@ -6,6 +6,8 @@
 !/README.md
 !/apps/
 !/drivers/
+!/.gitmodules
+!/docs
 
 # 编译产物与运行时数据
 apps/vision-station/models/

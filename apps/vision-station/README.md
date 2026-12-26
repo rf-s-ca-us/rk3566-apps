@@ -4,8 +4,8 @@
 NPU(RK3566,1 TOPS)跑 YOLOv8n 做人形/宠物侦测,局域网网页看带框
 实时画面,侦测事件抓拍落盘,并经板上 Hermes 通道推送到手机。
 
-设计稿(已于 2026-11-24 审计通过)在文档仓 yocto-rk3566-docs:
-`plans/2026-11-24-npu-vision-station-design.html`。
+设计稿(已于 2026-11-24 审计通过)在本仓私有文档子模块 `rk3566-apps-docs`:
+`docs/plans/2026-11-24-npu-vision-station-design.html`。
 
 ## 目录
 
